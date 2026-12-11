@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Staff Reports — PhishGuard Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+    <div>
+      <h2 style="margin: 0;">Staff False-Positive &amp; Phishing Reports</h2>
+      <p style="margin: 4px 0 0; color: var(--muted); font-size: 0.88rem;">
+        Review links reported from staff browsers. Approving a false positive adds the domain to the allow list and informs future model retraining.
+      </p>
+    </div>
+    <div class="row-form">
+      <a href="/admin/reports?status=all" class="btn {% if filter_status == 'all' %}btn-primary{% endif %}">All</a>
+      <a href="/admin/reports?status=open" class="btn {% if filter_status == 'open' %}btn-primary{% endif %}">Open</a>
+      <a href="/admin/reports?status=resolved" class="btn {% if filter_status == 'resolved' %}btn-primary{% endif %}">Resolved</a>
+    </div>
+  </div>
+
+  {% if reports %}
+    <table>
+      <thead>
+        <tr>
+          <th>ID &amp; Time</th>
+          <th>Reporter</th>
+          <th>URL &amp; Domain</th>
+          <th>Staff Comment &amp; Original Reasons</th>
+          <th>Status</th>
+          <th>Admin Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr>
+          <td style="white-space: nowrap;">
+            <strong>#{{ r.id }}</strong>
+            <div style="font-size: 0.78rem; color: var(--muted);">{{ r.created_at.strftime("%Y-%m-%d %H:%M") }}</div>
+          </td>
+          <td>
+            <strong>{{ r.reported_by }}</strong>
+            <div style="font-size: 0.78rem; color: var(--muted);">{{ r.report_type.replace('_', ' ') }}</div>
+          </td>
+          <td>
+            <div class="mono">{{ r.url }}</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">Domain: {{ r.domain }}</div>
+          </td>
+          <td>
+            {% if r.comment %}
+              <div style="margin-bottom: 6px;">"{{ r.comment }}"</div>
+            {% else %}
+              <div style="color: var(--muted); margin-bottom: 6px;">No comment provided.</div>
+            {% endif %}
+            {% if r.verdict_reasons %}
+              <ul class="reason-list">
+                {% for reason in r.verdict_reasons %}
+                  <li>{{ reason }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </td>
+          <td>
+            {% if r.status == 'open' %}
+              <span class="badge badge-suspicious">Open</span>
+            {% elif r.status == 'approved_allow' %}
+              <span class="badge badge-safe">Approved Allow</span>
+            {% elif r.status == 'confirmed_phishing' %}
+              <span class="badge badge-phishing">Confirmed Phishing</span>
+            {% else %}
+              <span class="badge badge-muted">Dismissed</span>
+            {% endif %}
+            {% if r.resolved_by %}
+              <div style="font-size: 0.76rem; color: var(--muted); margin-top: 4px;">by {{ r.resolved_by }}</div>
+            {% endif %}
+          </td>
+          <td style="min-width: 220px;">
+            {% if r.status == 'open' %}
+              <form method="post" action="/admin/reports/{{ r.id }}/resolve" style="display: flex; flex-direction: column; gap: 6px;">
+                <input type="text" name="resolution_note" placeholder="Optional admin note..." style="font-size: 0.82rem; padding: 5px 8px;">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <button type="submit" name="action" value="approve_allow" class="btn btn-primary btn-sm">Allow Domain</button>
+                  <button type="submit" name="action" value="confirm_phishing" class="btn btn-danger btn-sm">Block Domain</button>
+                  <button type="submit" name="action" value="dismiss" class="btn btn-sm">Dismiss</button>
+                </div>
+              </form>
+            {% else %}
+              <span style="color: var(--muted); font-size: 0.84rem;">{{ r.resolution_note or "Resolved" }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No staff reports found for this filter. Reports sent from the browser warning page appear here automatically.</div>
+  {% endif %}
+</div>
+{% endblock %}

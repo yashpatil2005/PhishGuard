@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Overview &amp; Verdicts — PhishGuard Admin{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="kpi-label">Total Link Checks</div>
+    <div class="kpi-value">{{ total_checks }}</div>
+    <div class="kpi-sub">Cache hits: {{ cache_stats.hits }} / misses: {{ cache_stats.misses }}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Flagged Links</div>
+    <div class="kpi-value">{{ flagged_checks }}</div>
+    <div class="kpi-sub">Phishing or suspicious verdicts</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Active List Rules</div>
+    <div class="kpi-value">{{ active_rules }}</div>
+    <div class="kpi-sub"><a href="/admin/lists">Manage allow &amp; block lists</a></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Active Classifier</div>
+    <div class="kpi-value" style="font-size: 1.2rem; margin-top: 8px;">{{ active_model }}</div>
+    <div class="kpi-sub"><a href="/admin/models">View metrics &amp; confusion matrix</a></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Quick URL Check</h2>
+  <form class="row-form" method="post" action="/admin/check">
+    <input type="text" name="url" placeholder="https://example.com/login or http://paypa1-verify.xyz" required style="flex: 1; min-width: 280px;">
+    <button type="submit" class="btn btn-primary">Check Link Now</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Top Flagged Domains</h2>
+  {% if top_domains %}
+    <table>
+      <thead>
+        <tr>
+          <th>Domain</th>
+          <th>Flagged Hits</th>
+          <th>Max Risk Score</th>
+          <th>Last Flagged (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in top_domains %}
+        <tr>
+          <td class="mono"><strong>{{ d.domain }}</strong></td>
+          <td style="width: 260px;">
+            <div>{{ d.flagged_count }}</div>
+            <div class="bar-track"><div class="bar-fill danger" style="width: {{ d.pct }}%;"></div></div>
+          </td>
+          <td>{{ "%.2f"|format(d.max_score) }}</td>
+          <td style="color: var(--muted);">{{ d.last_seen_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No domains have been flagged yet. Link checks from staff browsers or the Quick Check box above will appear here.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+    <h2 style="margin: 0;">Verdict History</h2>
+    <form class="row-form" method="get" action="/admin">
+      <input type="text" name="search" value="{{ search }}" placeholder="Filter by URL, domain, or user...">
+      <select name="verdict">
+        <option value="" {% if not filter_verdict %}selected{% endif %}>All verdicts</option>
+        <option value="phishing" {% if filter_verdict == 'phishing' %}selected{% endif %}>Phishing</option>
+        <option value="suspicious" {% if filter_verdict == 'suspicious' %}selected{% endif %}>Suspicious</option>
+        <option value="safe" {% if filter_verdict == 'safe' %}selected{% endif %}>Safe</option>
+      </select>
+      <button type="submit" class="btn">Filter</button>
+      {% if search or filter_verdict %}
+        <a href="/admin" class="btn">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if verdicts %}
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>User</th>
+          <th>URL &amp; Domain</th>
+          <th>Verdict</th>
+          <th>Source</th>
+          <th>Plain-English Reasons</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in verdicts %}
+        <tr>
+          <td style="white-space: nowrap; color: var(--muted);">{{ v.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+          <td><strong>{{ v.requested_by }}</strong></td>
+          <td>
+            <div class="mono">{{ v.raw_url }}</div>
+            <div style="font-size: 0.78rem; color: var(--muted);">{{ v.domain }} &middot; {{ v.latency_ms }} ms</div>
+          </td>
+          <td style="white-space: nowrap;">
+            <span class="badge badge-{{ v.verdict }}">{{ v.verdict }}</span>
+            <div style="font-size: 0.78rem; color: var(--muted); margin-top: 4px;">Score: {{ "%.2f"|format(v.score) }}</div>
+          </td>
+          <td><span class="badge badge-muted">{{ v.decision_source }}</span></td>
+          <td>
+            <ul class="reason-list">
+              {% for r in v.reasons %}
+                <li>{{ r }}</li>
+              {% endfor %}
+            </ul>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No verdicts match your current filter. Try clearing the search or checking a URL above.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Allow &amp; Block Lists — PhishGuard Admin{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Add Allow or Block Rule</h2>
+  <p style="margin-top: 0; color: var(--muted); font-size: 0.9rem;">
+    List rules override the machine learning model immediately. Allow-listed domains are never blocked by automated checks or block rules.
+  </p>
+  <form class="row-form" method="post" action="/admin/lists/add">
+    <select name="list_type">
+      <option value="allow">Allow List (Always Safe)</option>
+      <option value="block">Block List (Always Block)</option>
+    </select>
+    <select name="match_type">
+      <option value="domain">Domain &amp; Subdomains</option>
+      <option value="exact_url">Exact URL</option>
+    </select>
+    <input type="text" name="pattern" placeholder="e.g. company-intranet.com" required style="min-width: 240px;">
+    <input type="text" name="reason" placeholder="Reason for staff audit log" value="Managed by IT administrator" style="flex: 1; min-width: 220px;">
+    <button type="submit" class="btn btn-primary">Save Rule</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Allow List (Never Blocked) — {{ allow_entries|length }}</h2>
+  {% if allow_entries %}
+    <table>
+      <thead>
+        <tr>
+          <th>Pattern</th>
+          <th>Match</th>
+          <th>Reason</th>
+          <th>Added By</th>
+          <th>Created (UTC)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in allow_entries %}
+        <tr>
+          <td class="mono"><strong>{{ e.pattern }}</strong></td>
+          <td><span class="badge badge-info">{{ e.match_type }}</span></td>
+          <td>{{ e.reason }}</td>
+          <td>{{ e.added_by }}</td>
+          <td style="color: var(--muted);">{{ e.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>
+            <form method="post" action="/admin/lists/{{ e.id }}/delete" style="margin: 0;">
+              <button type="submit" class="btn btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No allow-list rules configured yet.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Block List (Always Blocked) — {{ block_entries|length }}</h2>
+  {% if block_entries %}
+    <table>
+      <thead>
+        <tr>
+          <th>Pattern</th>
+          <th>Match</th>
+          <th>Reason</th>
+          <th>Added By</th>
+          <th>Created (UTC)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in block_entries %}
+        <tr>
+          <td class="mono"><strong>{{ e.pattern }}</strong></td>
+          <td><span class="badge badge-info">{{ e.match_type }}</span></td>
+          <td>{{ e.reason }}</td>
+          <td>{{ e.added_by }}</td>
+          <td style="color: var(--muted);">{{ e.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>
+            <form method="post" action="/admin/lists/{{ e.id }}/delete" style="margin: 0;">
+              <button type="submit" class="btn btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No block-list rules configured yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

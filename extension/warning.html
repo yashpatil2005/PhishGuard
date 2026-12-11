@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard Warning — Potentially Dangerous Link</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="warning-shell">
+    <div id="card" class="warning-card">
+      <span id="verdictBadge" class="badge">Phishing Link Blocked</span>
+      <h1 id="headline">PhishGuard stopped this link before it opened</h1>
+      <p class="subtitle" id="metaLine">Checking details...</p>
+
+      <div class="target-box" id="targetUrl">Loading destination...</div>
+
+      <div class="reasons-box">
+        <h2>Why PhishGuard flagged this link:</h2>
+        <ul id="reasonsList">
+          <li>Loading explanation...</li>
+        </ul>
+      </div>
+
+      <p style="font-size: 0.9rem; color: #4b5563; margin: 0 0 16px;">
+        <strong>What to do:</strong> If you were not expecting this link or it asks you to sign in, go back to safety. If you recognize this business site and believe it was flagged by mistake, report it to your IT admin below.
+      </p>
+
+      <div class="actions">
+        <button id="goBackBtn" class="btn btn-safe">Go Back to Safety</button>
+        <button id="toggleReportBtn" class="btn">Report False Positive (This Site Is Safe)</button>
+        <button id="proceedBtn" class="btn btn-link">Continue anyway (I accept the risk)</button>
+      </div>
+
+      <div id="reportPanel" class="report-panel" style="display: none;">
+        <strong>Send false-positive report to your IT admin</strong>
+        <textarea id="reportComment" placeholder="Optional note (e.g., 'This is our payroll portal sent by HR')"></textarea>
+        <button id="submitReportBtn" class="btn btn-safe">Submit False-Positive Report</button>
+        <div id="reportStatus" style="display: none;"></div>
+      </div>
+    </div>
+  </div>
+  <script src="warning.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard Staff Browser Test Page</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #111827; line-height: 1.6; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 20px; margin-bottom: 20px; background: #fff; }
+    h1 { margin-top: 0; }
+    a { color: #0f766e; font-weight: 600; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>PhishGuard Browser Extension Test Links</h1>
+  <p>Open this page in Chromium with the <strong>PhishGuard Link Checker</strong> extension loaded (and the PhishGuard service running on <code>http://localhost:8000</code>).</p>
+
+  <div class="card">
+    <h2>1. Expected Safe Links (Should Open Normally)</h2>
+    <ul>
+      <li><a href="https://docs.python.org/3/library/">Python Standard Library Docs (docs.python.org)</a></li>
+      <li><a href="https://github.com/fastapi/fastapi">FastAPI Repository (github.com)</a></li>
+      <li><a href="https://login.microsoftonline.com/">Microsoft Official Sign-In (login.microsoftonline.com)</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. Simulated Phishing Test Patterns (Should Trigger Warning Page)</h2>
+    <p><em>Note: These are synthetic lookalike/test patterns intercepted by the extension before navigation.</em></p>
+    <ul>
+      <li><a href="http://paypa1-secure-login.xyz/verify/account">PayPal Lookalike (.xyz + typosquat + HTTP)</a></li>
+      <li><a href="https://appleid-verify-support.workers.dev/signin">Free-Hosting Brand Impersonation (workers.dev)</a></li>
+      <li><a href="http://192.168.10.45/microsoft/login.php">Raw IP Address Login Spoof</a></li>
+      <li><a href="https://xn--pypal-1ve.com/login">Punycode Homograph Test Link</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>3. Allow-List Override Test</h2>
+    <p>Add <code>internal-hr-portal.xyz</code> to the Allow List in the Admin Console (<code>http://localhost:8000/admin/lists</code>), then click below to verify an allow-listed domain is never blocked:</p>
+    <ul>
+      <li><a href="http://internal-hr-portal.xyz/login/benefits">http://internal-hr-portal.xyz/login/benefits</a></li>
+    </ul>
+  </div>
+</body>
+</html>

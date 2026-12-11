@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-phishguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-phishguard-db-pass}
+      POSTGRES_DB: ${POSTGRES_DB:-phishguard}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-phishguard} -d ${POSTGRES_DB:-phishguard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    networks:
+      - internal_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-phishguard}:${POSTGRES_PASSWORD:-phishguard-db-pass}@db:5432/${POSTGRES_DB:-phishguard}
+      MODEL_PATH: models/phishguard_model.joblib
+      API_KEY: ${API_KEY:-change-me-local-dev-key}
+      REQUIRE_API_KEY: ${REQUIRE_API_KEY:-true}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-60}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      ADMIN_AUTH_ENABLED: ${ADMIN_AUTH_ENABLED:-false}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin-pass}
+      ENABLE_SANDBOX_FETCH: ${ENABLE_SANDBOX_FETCH:-true}
+      SANDBOX_TIMEOUT_SECONDS: ${SANDBOX_TIMEOUT_SECONDS:-6.0}
+      SANDBOX_BROWSER_URL: http://sandbox:8080
+    volumes:
+      - ./models:/app/models
+      - ./data/processed:/app/data/processed
+    networks:
+      - default
+      - internal_net
+
+volumes:
+  pg_data:
+
+networks:
+  internal_net:
+    driver: bridge

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup-body">
+  <div class="popup-header">
+    <div class="popup-title">PhishGuard</div>
+    <span id="connBadge" class="badge">Checking...</span>
+  </div>
+
+  <div class="field" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+    <label style="margin: 0;">Real-time Link Protection</label>
+    <input type="checkbox" id="enabledToggle" style="width: auto;">
+  </div>
+
+  <button id="checkTabBtn" class="btn btn-safe" style="width: 100%; margin-bottom: 10px;">Check Current Tab</button>
+  <div id="tabResult" style="display: none; font-size: 0.84rem; margin-bottom: 12px; padding: 9px; border-radius: 7px; background: #f9fafb; border: 1px solid #e5e7eb;"></div>
+
+  <div style="border-top: 1px solid #e5e7eb; padding-top: 10px; margin-top: 4px;">
+    <div class="field">
+      <label for="apiBaseUrl">Service URL</label>
+      <input type="text" id="apiBaseUrl" placeholder="http://localhost:8000">
+    </div>
+    <div class="field">
+      <label for="apiKey">API Key</label>
+      <input type="password" id="apiKey" placeholder="API Key">
+    </div>
+    <div class="field">
+      <label for="staffUser">Staff Name / Email</label>
+      <input type="text" id="staffUser" placeholder="alice@firm.com">
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="saveBtn" class="btn" style="flex: 1;">Save Settings</button>
+      <a id="openConsoleLink" href="http://localhost:8000/admin" target="_blank" class="btn" style="text-decoration: none;">Console</a>
+    </div>
+    <div id="saveMsg" style="font-size: 0.8rem; color: #166534; margin-top: 6px;"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

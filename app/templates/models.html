@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Model &amp; Metrics — PhishGuard Admin{% endblock %}
+
+{% block content %}
+{% if active_model %}
+  {% set m = active_model.metrics %}
+  {% set ds = active_model.dataset_summary %}
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h2 style="margin-bottom: 4px;">Active Classifier: {{ active_model.version_tag }}</h2>
+        <div style="color: var(--muted); font-size: 0.9rem;">
+          Algorithm: <strong>{{ active_model.algorithm }}</strong> &middot;
+          Features: <strong>{{ active_model.feature_count }}</strong> &middot;
+          Trained: {{ active_model.trained_at.strftime("%Y-%m-%d %H:%M UTC") }}
+        </div>
+      </div>
+      <span class="badge badge-safe">Active in Production</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Held-Out F1 Score</div>
+      <div class="kpi-value">{{ "%.4f"|format(m.f1) }}</div>
+      <div class="kpi-sub">Target minimum: 0.9200</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Precision</div>
+      <div class="kpi-value">{{ "%.4f"|format(m.precision) }}</div>
+      <div class="kpi-sub">Low false-positive rate</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Recall</div>
+      <div class="kpi-value">{{ "%.4f"|format(m.recall) }}</div>
+      <div class="kpi-sub">Phishing detection coverage</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">ROC-AUC</div>
+      <div class="kpi-value">{{ "%.4f"|format(m.roc_auc) }}</div>
+      <div class="kpi-sub">Test size: {{ m.test_size }} / Train: {{ m.train_size }}</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px;">
+    <div class="card">
+      <h2>Confusion Matrix (Held-Out Test Set)</h2>
+      {% if m.confusion_matrix %}
+        {% set cm = m.confusion_matrix %}
+        <table>
+          <thead>
+            <tr>
+              <th>Actual \ Predicted</th>
+              <th>Predicted Safe (0)</th>
+              <th>Predicted Phishing (1)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Actual Safe (0)</strong></td>
+              <td><span class="badge badge-safe">{{ cm[0][0] }} (TN)</span></td>
+              <td><span class="badge badge-suspicious">{{ cm[0][1] }} (FP)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Actual Phishing (1)</strong></td>
+              <td><span class="badge badge-phishing">{{ cm[1][0] }} (FN)</span></td>
+              <td><span class="badge badge-safe">{{ cm[1][1] }} (TP)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">Confusion matrix unavailable for this model version.</div>
+      {% endif %}
+
+      <h2 style="margin-top: 22px;">Dataset Provenance</h2>
+      <p style="font-size: 0.88rem; color: var(--muted); margin-top: 0;">
+        Total URLs: <strong>{{ ds.total_urls or "N/A" }}</strong>
+        ({{ ds.phishing_urls or 0 }} phishing, {{ ds.benign_urls or 0 }} benign)<br>
+        Split: <span class="mono">{{ ds.split_strategy or "StratifiedGroupKFold" }}</span>
+      </p>
+      {% if ds.sources %}
+        <ul class="reason-list">
+          {% for src, cnt in ds.sources.items() %}
+            <li><strong>{{ src }}</strong>: {{ cnt }} URLs</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2>Top Feature Importances</h2>
+      {% if m.top_features %}
+        {% set max_imp = m.top_features[0].importance if m.top_features[0].importance > 0 else 1 %}
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Permutation Importance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in m.top_features %}
+            <tr>
+              <td class="mono">{{ f.feature }}</td>
+              <td style="width: 55%;">
+                <div>{{ "%.4f"|format(f.importance) }}</div>
+                <div class="bar-track">
+                  <div class="bar-fill" style="width: {{ [((f.importance / max_imp) * 100)|int, 6]|max }}%;"></div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">Feature importance data was not recorded for this version.</div>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="empty-state">No trained model versions are registered in the database yet. Run the training script to register a model.</div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <h2>All Registered Model Versions</h2>
+  {% if models %}
+    <table>
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Algorithm</th>
+          <th>F1</th>
+          <th>Precision</th>
+          <th>Recall</th>
+          <th>Trained (UTC)</th>
+          <th>Notes</th>
+          <th>Status / Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for mv in models %}
+        <tr>
+          <td class="mono"><strong>{{ mv.version_tag }}</strong></td>
+          <td>{{ mv.algorithm }}</td>
+          <td>{{ "%.4f"|format(mv.metrics.f1) if mv.metrics.f1 is defined else "-" }}</td>
+          <td>{{ "%.4f"|format(mv.metrics.precision) if mv.metrics.precision is defined else "-" }}</td>
+          <td>{{ "%.4f"|format(mv.metrics.recall) if mv.metrics.recall is defined else "-" }}</td>
+          <td style="color: var(--muted);">{{ mv.trained_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          <td>{{ mv.notes or "-" }}</td>
+          <td>
+            {% if mv.is_active %}
+              <span class="badge badge-safe">Active</span>
+            {% else %}
+              <form method="post" action="/admin/models/{{ mv.version_tag }}/activate" style="margin: 0;">
+                <button type="submit" class="btn btn-sm">Activate</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-state">No model versions recorded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
